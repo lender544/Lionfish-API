@@ -5,307 +5,185 @@ import com.github.L_Ender.lionfishapi.client.model.AdvancedAnimations.AdvancedKe
 import com.github.L_Ender.lionfishapi.client.model.Animations.ModelAnimator;
 import com.github.L_Ender.lionfishapi.client.model.container.TextureOffset;
 import com.google.common.collect.Maps;
-import net.minecraft.client.animation.AnimationDefinition;
-import net.minecraft.client.animation.KeyframeAnimations;
-import net.minecraft.client.model.WardenModel;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.AnimationState;
-import net.minecraft.world.entity.Entity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import org.joml.Vector3f;
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.AnimationState;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import org.joml.Vector3f;
 
-/**
- * An enhanced ModelBase
- *
- * @author gegy1000
- * @since 1.0.0
- */
 @OnlyIn(Dist.CLIENT)
 public abstract class AdvancedEntityModel<T extends Entity> extends BasicEntityModel<T> {
-    private float movementScale = 1.0F;
-    private final Map<String, TextureOffset> modelTextureMap = Maps.newHashMap();
-    private Map<String, Optional<AdvancedModelBox>> descendantCache = new HashMap<>();
-    private static final Vector3f ANIMATION_VECTOR_CACHE = new Vector3f();
-    public int texWidth = 32;
-    public int texHeight = 32;
-    public AdvancedEntityModel(){
-        super();
-    }
+   private float movementScale = 1.0F;
+   private final Map<String, TextureOffset> modelTextureMap = Maps.newHashMap();
+   private final Map<String, Optional<AdvancedModelBox>> descendantCache = new HashMap<>();
+   private static final Vector3f ANIMATION_VECTOR_CACHE = new Vector3f();
+   public int texWidth = 32;
+   public int texHeight = 32;
 
-    public void updateDefaultPose() {
-        this.getAllParts().forEach(modelRenderer -> {
-            AdvancedModelBox advancedRendererModel = (AdvancedModelBox) modelRenderer;
-            advancedRendererModel.updateDefaultPose();
-        });
-    }
+   public void updateDefaultPose() {
+      this.getAllParts().forEach(modelRenderer -> modelRenderer.updateDefaultPose());
+   }
 
-    protected void setTextureOffset(String partName, int x, int y) {
-        this.modelTextureMap.put(partName, new TextureOffset(x, y));
-    }
+   protected void setTextureOffset(String partName, int x, int y) {
+      this.modelTextureMap.put(partName, new TextureOffset(x, y));
+   }
 
-    public TextureOffset getTextureOffset(String partName) {
-        return this.modelTextureMap.get(partName);
-    }
+   public TextureOffset getTextureOffset(String partName) {
+      return this.modelTextureMap.get(partName);
+   }
 
-    /**
-     * Sets the current pose to the previously set default pose
-     */
-    public void resetToDefaultPose() {
-        this.getAllParts().forEach(modelRenderer -> {
-            AdvancedModelBox advancedRendererModel = (AdvancedModelBox) modelRenderer;
-            advancedRendererModel.resetToDefaultPose();
-        });
-    }
+   public void resetToDefaultPose() {
+      this.getAllParts().forEach(modelRenderer -> modelRenderer.resetToDefaultPose());
+   }
 
-    /**
-     * Rotates the given boxes to face a given target
-     *
-     * @param yaw             the yaw to face
-     * @param pitch           the pitch to face
-     * @param rotationDivisor the amount to divide the rotation angles by
-     * @param boxes           the boxes to face the given target
-     */
-    public void faceTarget(float yaw, float pitch, float rotationDivisor, AdvancedModelBox... boxes) {
-        float actualRotationDivisor = rotationDivisor * boxes.length;
-        float yawAmount = yaw / (180.0F / (float) Math.PI) / actualRotationDivisor;
-        float pitchAmount = pitch / (180.0F / (float) Math.PI) / actualRotationDivisor;
-        for (AdvancedModelBox box : boxes) {
-            box.rotateAngleY += yawAmount;
-            box.rotateAngleX += pitchAmount;
-        }
-    }
+   public void faceTarget(float yaw, float pitch, float rotationDivisor, AdvancedModelBox... boxes) {
+      float actualRotationDivisor = rotationDivisor * boxes.length;
+      float yawAmount = yaw / (180.0F / (float)Math.PI) / actualRotationDivisor;
+      float pitchAmount = pitch / (180.0F / (float)Math.PI) / actualRotationDivisor;
 
-    /**
-     * Swings (rotates on the Y axis) the given model parts in a chain-like manner.
-     *
-     * @param boxes       the boxes to swing
-     * @param speed       the speed to swing this at
-     * @param degree      the amount to rotate this by
-     * @param rootOffset  the root rotation offset
-     * @param swing       the swing rotation
-     * @param swingAmount the swing amount
-     */
-    public void chainSwing(AdvancedModelBox[] boxes, float speed, float degree, double rootOffset, float swing, float swingAmount) {
-        float offset = this.calculateChainOffset(rootOffset, boxes);
-        for (int index = 0; index < boxes.length; index++) {
-            boxes[index].rotateAngleY += this.calculateChainRotation(speed, degree, swing, swingAmount, offset, index);
-        }
-    }
+      for (AdvancedModelBox box : boxes) {
+         box.rotateAngleY += yawAmount;
+         box.rotateAngleX += pitchAmount;
+      }
+   }
 
-    /**
-     * Waves (rotates on the X axis) the given model parts in a chain-like manner.
-     *
-     * @param boxes       the boxes to wave
-     * @param speed       the speed to wave this at
-     * @param degree      the amount to rotate this by
-     * @param rootOffset  the root rotation offset
-     * @param swing       the swing rotation
-     * @param swingAmount the swing amount
-     */
-    public void chainWave(AdvancedModelBox[] boxes, float speed, float degree, double rootOffset, float swing, float swingAmount) {
-        float offset = this.calculateChainOffset(rootOffset, boxes);
-        for (int index = 0; index < boxes.length; index++) {
-            boxes[index].rotateAngleX += this.calculateChainRotation(speed, degree, swing, swingAmount, offset, index);
-        }
-    }
+   public void chainSwing(AdvancedModelBox[] boxes, float speed, float degree, double rootOffset, float swing, float swingAmount) {
+      float offset = this.calculateChainOffset(rootOffset, boxes);
 
-    /**
-     * Flaps (rotates on the Z axis) the given model parts in a chain-like manner.
-     *
-     * @param boxes       the boxes to flap
-     * @param speed       the speed to flap this at
-     * @param degree      the amount to rotate this by
-     * @param rootOffset  the root rotation offset
-     * @param swing       the swing rotation
-     * @param swingAmount the swing amount
-     */
-    public void chainFlap(AdvancedModelBox[] boxes, float speed, float degree, double rootOffset, float swing, float swingAmount) {
-        float offset = this.calculateChainOffset(rootOffset, boxes);
-        for (int index = 0; index < boxes.length; index++) {
-            boxes[index].rotateAngleZ += this.calculateChainRotation(speed, degree, swing, swingAmount, offset, index);
-        }
-    }
+      for (int index = 0; index < boxes.length; index++) {
+         boxes[index].rotateAngleY = boxes[index].rotateAngleY + this.calculateChainRotation(speed, degree, swing, swingAmount, offset, index);
+      }
+   }
 
-    private float calculateChainRotation(float speed, float degree, float swing, float swingAmount, float offset, int boxIndex) {
-        return Mth.cos(swing * (speed * this.movementScale) + offset * boxIndex) * swingAmount * (degree * this.movementScale);
-    }
+   public void chainWave(AdvancedModelBox[] boxes, float speed, float degree, double rootOffset, float swing, float swingAmount) {
+      float offset = this.calculateChainOffset(rootOffset, boxes);
 
-    private float calculateChainOffset(double rootOffset, AdvancedModelBox... boxes) {
-        return (float) ((rootOffset * Math.PI) / (2 * boxes.length));
-    }
+      for (int index = 0; index < boxes.length; index++) {
+         boxes[index].rotateAngleX = boxes[index].rotateAngleX + this.calculateChainRotation(speed, degree, swing, swingAmount, offset, index);
+      }
+   }
 
-    /**
-     * @return the current movement scale
-     */
-    public float getMovementScale() {
-        return this.movementScale;
-    }
+   public void chainFlap(AdvancedModelBox[] boxes, float speed, float degree, double rootOffset, float swing, float swingAmount) {
+      float offset = this.calculateChainOffset(rootOffset, boxes);
 
-    /**
-     * Multiplies all rotation and position changes by this value
-     *
-     * @param movementScale the movement scale
-     */
-    public void setMovementScale(float movementScale) {
-        this.movementScale = movementScale;
-    }
+      for (int index = 0; index < boxes.length; index++) {
+         boxes[index].rotateAngleZ = boxes[index].rotateAngleZ + this.calculateChainRotation(speed, degree, swing, swingAmount, offset, index);
+      }
+   }
 
-    /**
-     * Rotates this box back and forth (rotateAngleX). Useful for arms and legs.
-     *
-     * @param box        the box to animate
-     * @param speed      is how fast the model runs
-     * @param degree     is how far the box will rotate;
-     * @param invert     will invert the rotation
-     * @param offset     will offset the timing of the model
-     * @param weight     will make the model favor one direction more based on how fast the mob is moving
-     * @param walk       is the walked distance
-     * @param walkAmount is the walk speed
-     */
-    public void walk(AdvancedModelBox box, float speed, float degree, boolean invert, float offset, float weight, float walk, float walkAmount) {
-        box.walk(speed, degree, invert, offset, weight, walk, walkAmount);
-    }
+   private float calculateChainRotation(float speed, float degree, float swing, float swingAmount, float offset, int boxIndex) {
+      return Mth.cos(swing * (speed * this.movementScale) + offset * boxIndex) * swingAmount * (degree * this.movementScale);
+   }
 
-    /**
-     * Rotates this box up and down (rotateAngleZ). Useful for wing and ears.
-     *
-     * @param box        the box to animate
-     * @param speed      is how fast the model runs
-     * @param degree     is how far the box will rotate;
-     * @param invert     will invert the rotation
-     * @param offset     will offset the timing of the model
-     * @param weight     will make the model favor one direction more based on how fast the mob is moving
-     * @param flap       is the flapped distance
-     * @param flapAmount is the flap speed
-     */
-    public void flap(AdvancedModelBox box, float speed, float degree, boolean invert, float offset, float weight, float flap, float flapAmount) {
-        box.flap(speed, degree, invert, offset, weight, flap, flapAmount);
-    }
+   private float calculateChainOffset(double rootOffset, AdvancedModelBox... boxes) {
+      return (float)(rootOffset * Math.PI / (2 * boxes.length));
+   }
 
-    /**
-     * Rotates this box side to side (rotateAngleY).
-     *
-     * @param box         the box to animate
-     * @param speed       is how fast the model runs
-     * @param degree      is how far the box will rotate;
-     * @param invert      will invert the rotation
-     * @param offset      will offset the timing of the model
-     * @param weight      will make the model favor one direction more based on how fast the mob is moving
-     * @param swing       is the swung distance
-     * @param swingAmount is the swing speed
-     */
-    public void swing(AdvancedModelBox box, float speed, float degree, boolean invert, float offset, float weight, float swing, float swingAmount) {
-        box.swing(speed, degree, invert, offset, weight, swing, swingAmount);
-    }
+   public float getMovementScale() {
+      return this.movementScale;
+   }
 
-    /**
-     * Moves this box up and down (rotationPointY). Useful for bodies.
-     *
-     * @param box    the box to animate
-     * @param speed  is how fast the model runs;
-     * @param degree is how far the box will move;
-     * @param bounce will make the box bounce;
-     * @param f      is the walked distance;
-     * @param f1     is the walk speed.
-     */
-    public void bob(AdvancedModelBox box, float speed, float degree, boolean bounce, float f, float f1) {
-        box.bob(speed, degree, bounce, f, f1);
-    }
+   public void setMovementScale(float movementScale) {
+      this.movementScale = movementScale;
+   }
 
-    /**
-     * Returns a float that can be used to move boxes.
-     *
-     * @param speed  is how fast the model runs;
-     * @param degree is how far the box will move;
-     * @param bounce will make the box bounce;
-     * @param f      is the walked distance;
-     * @param f1     is the walk speed.
-     */
-    public float moveBox(float speed, float degree, boolean bounce, float f, float f1) {
-        if (bounce) {
-            return -Mth.abs((Mth.sin(f * speed) * f1 * degree));
-        } else {
-            return Mth.sin(f * speed) * f1 * degree - f1 * degree;
-        }
-    }
+   public void walk(AdvancedModelBox box, float speed, float degree, boolean invert, float offset, float weight, float walk, float walkAmount) {
+      box.walk(speed, degree, invert, offset, weight, walk, walkAmount);
+   }
 
-    public void setRotateAngle(AdvancedModelBox model, float x, float y, float z) {
-        model.rotateAngleX = x;
-        model.rotateAngleY = y;
-        model.rotateAngleZ = z;
-    }
+   public void flap(AdvancedModelBox box, float speed, float degree, boolean invert, float offset, float weight, float flap, float flapAmount) {
+      box.flap(speed, degree, invert, offset, weight, flap, flapAmount);
+   }
 
-    public void rotate(ModelAnimator animator, AdvancedModelBox model, float x, float y, float z) {
-        animator.rotate(model, (float) Math.toRadians(x), (float) Math.toRadians(y), (float) Math.toRadians(z));
-    }
+   public void swing(AdvancedModelBox box, float speed, float degree, boolean invert, float offset, float weight, float swing, float swingAmount) {
+      box.swing(speed, degree, invert, offset, weight, swing, swingAmount);
+   }
 
-    public void rotateMinus(ModelAnimator animator, AdvancedModelBox model, float x, float y, float z) {
-        animator.rotate(model, (float) Math.toRadians(x) - model.defaultRotationX, (float) Math.toRadians(y) - model.defaultRotationY, (float) Math.toRadians(z) - model.defaultRotationZ);
-    }
+   public void bob(AdvancedModelBox box, float speed, float degree, boolean bounce, float f, float f1) {
+      box.bob(speed, degree, bounce, f, f1);
+   }
 
-    public void progressRotation(AdvancedModelBox model, float progress, float rotX, float rotY, float rotZ, float divisor) {
-        model.rotateAngleX += progress * (rotX - model.defaultRotationX) / divisor;
-        model.rotateAngleY += progress * (rotY - model.defaultRotationY) / divisor;
-        model.rotateAngleZ += progress * (rotZ - model.defaultRotationZ) / divisor;
-    }
+   public float moveBox(float speed, float degree, boolean bounce, float f, float f1) {
+      return bounce ? -Mth.abs(Mth.sin(f * speed) * f1 * degree) : Mth.sin(f * speed) * f1 * degree - f1 * degree;
+   }
 
-    public void progressRotationPrev(AdvancedModelBox model, float progress, float rotX, float rotY, float rotZ, float divisor) {
-        model.rotateAngleX += progress * (rotX) / divisor;
-        model.rotateAngleY += progress * (rotY) / divisor;
-        model.rotateAngleZ += progress * (rotZ) / divisor;
-    }
+   public void setRotateAngle(AdvancedModelBox model, float x, float y, float z) {
+      model.rotateAngleX = x;
+      model.rotateAngleY = y;
+      model.rotateAngleZ = z;
+   }
 
-    public void progressPosition(AdvancedModelBox model, float progress, float x, float y, float z, float divisor) {
-        model.rotationPointX += progress * (x - model.defaultPositionX) / divisor;
-        model.rotationPointY += progress * (y - model.defaultPositionY) / divisor;
-        model.rotationPointZ += progress * (z - model.defaultPositionZ) / divisor;
-    }
+   public void rotate(ModelAnimator animator, AdvancedModelBox model, float x, float y, float z) {
+      animator.rotate(model, (float)Math.toRadians(x), (float)Math.toRadians(y), (float)Math.toRadians(z));
+   }
 
-    public void progressPositionPrev(AdvancedModelBox model, float progress, float x, float y, float z, float divisor) {
-        model.rotationPointX += progress * x / divisor;
-        model.rotationPointY += progress * y / divisor;
-        model.rotationPointZ += progress * z / divisor;
-    }
+   public void rotateMinus(ModelAnimator animator, AdvancedModelBox model, float x, float y, float z) {
+      animator.rotate(
+         model,
+         (float)Math.toRadians(x) - model.defaultRotationX,
+         (float)Math.toRadians(y) - model.defaultRotationY,
+         (float)Math.toRadians(z) - model.defaultRotationZ
+      );
+   }
 
-    /*
-        Return a list of all parts needed to be reset every tick.
-     */
-    public abstract Iterable<AdvancedModelBox> getAllParts();
+   public void progressRotation(AdvancedModelBox model, float progress, float rotX, float rotY, float rotZ, float divisor) {
+      model.rotateAngleX = model.rotateAngleX + progress * (rotX - model.defaultRotationX) / divisor;
+      model.rotateAngleY = model.rotateAngleY + progress * (rotY - model.defaultRotationY) / divisor;
+      model.rotateAngleZ = model.rotateAngleZ + progress * (rotZ - model.defaultRotationZ) / divisor;
+   }
 
-    public Optional<AdvancedModelBox> getAnyDescendantWithName(String key) {
-        return StreamSupport.stream(this.getAllParts().spliterator(), false)
-                .filter(box -> Objects.equals(box.boxName, key))
-                .findFirst();
-    }
+   public void progressRotationPrev(AdvancedModelBox model, float progress, float rotX, float rotY, float rotZ, float divisor) {
+      model.rotateAngleX += progress * rotX / divisor;
+      model.rotateAngleY += progress * rotY / divisor;
+      model.rotateAngleZ += progress * rotZ / divisor;
+   }
 
+   public void progressPosition(AdvancedModelBox model, float progress, float x, float y, float z, float divisor) {
+      model.rotationPointX = model.rotationPointX + progress * (x - model.defaultPositionX) / divisor;
+      model.rotationPointY = model.rotationPointY + progress * (y - model.defaultPositionY) / divisor;
+      model.rotationPointZ = model.rotationPointZ + progress * (z - model.defaultPositionZ) / divisor;
+   }
 
-    protected void animate(AnimationState p_233382_, AdvancedAnimationDefinition p_233383_, float p_233384_) {
-        this.animate(p_233382_, p_233383_, p_233384_, 1.0F);
-    }
+   public void progressPositionPrev(AdvancedModelBox model, float progress, float x, float y, float z, float divisor) {
+      model.rotationPointX += progress * x / divisor;
+      model.rotationPointY += progress * y / divisor;
+      model.rotationPointZ += progress * z / divisor;
+   }
 
-    protected void animateWalk(AdvancedAnimationDefinition p_268159_, float p_268057_, float p_268347_, float p_268138_, float p_268165_) {
-        long i = (long)(p_268057_ * 50.0F * p_268138_);
-        float f = Math.min(p_268347_ * p_268165_, 1.0F);
-        AdvancedKeyframeAnimations.animate(this, p_268159_, i, f, ANIMATION_VECTOR_CACHE);
-    }
+   public abstract Iterable<AdvancedModelBox> getAllParts();
 
-    protected void animate(AnimationState p_233386_, AdvancedAnimationDefinition p_233387_, float p_233388_, float p_233389_) {
-        p_233386_.updateTime(p_233388_, p_233389_);
-        p_233386_.ifStarted((p_233392_) -> {
-            AdvancedKeyframeAnimations.animate(this, p_233387_, p_233392_.getAccumulatedTime(), 1.0F, ANIMATION_VECTOR_CACHE);
-        });
-    }
+   public Optional<AdvancedModelBox> getAnyDescendantWithName(String key) {
+      return this.descendantCache
+         .computeIfAbsent(
+            key, name -> StreamSupport.stream(this.getAllParts().spliterator(), false).filter(box -> Objects.equals(box.boxName, name)).findFirst()
+         );
+   }
 
-    protected void applyStatic(AdvancedAnimationDefinition p_288996_) {
-        AdvancedKeyframeAnimations.animate(this, p_288996_, 0L, 1.0F, ANIMATION_VECTOR_CACHE);
-    }
+   public void clearDescendantCache() {
+      this.descendantCache.clear();
+   }
 
+   protected void animate(AnimationState p_233382_, AdvancedAnimationDefinition p_233383_, float p_233384_) {
+      this.animate(p_233382_, p_233383_, p_233384_, 1.0F);
+   }
 
+   protected void animateWalk(AdvancedAnimationDefinition p_268159_, float p_268057_, float p_268347_, float p_268138_, float p_268165_) {
+      long i = (long)(p_268057_ * 50.0F * p_268138_);
+      float f = Math.min(p_268347_ * p_268165_, 1.0F);
+      AdvancedKeyframeAnimations.animate(this, p_268159_, i, f, ANIMATION_VECTOR_CACHE);
+   }
+
+   protected void animate(AnimationState p_233386_, AdvancedAnimationDefinition p_233387_, float p_233388_, float p_233389_) {
+      p_233386_.ifStarted(p_233392_ -> AdvancedKeyframeAnimations.animate(this, p_233387_, (long)(p_233392_.getTimeInMillis(p_233388_) * p_233389_), 1.0F, ANIMATION_VECTOR_CACHE));
+   }
+
+   protected void applyStatic(AdvancedAnimationDefinition p_288996_) {
+      AdvancedKeyframeAnimations.animate(this, p_288996_, 0L, 1.0F, ANIMATION_VECTOR_CACHE);
+   }
 }
